@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GaleraList | Oficial</title>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>
+        [x-cloak] { display: none !important; }
+        body { background: #0F172A; color: white; font-family: sans-serif; }
+        .card { background: #1E293B; border: 1px solid #334155; border-radius: 20px; }
+        .btn-green { background: #00FFAA; color: #0F172A; font-weight: 800; border-radius: 16px; }
+        .input-style { background: #1E293B; border: 1px solid #334155; color: white; border-radius: 16px; padding: 1rem; text-align: center; width: 100%; outline: none; }
+        .input-style:focus { border-color: #00FFAA; }
+    </style>
+</head>
+<body x-data="galeraApp()" x-init="init()">
+
+    <div x-show="page === 'onboarding'" class="h-screen p-8 flex flex-col justify-center items-center text-center">
+        <h1 class="text-5xl font-black mb-2 text-cyan-400 italic italic">GaleraList</h1>
+        <p class="text-slate-500 text-xs mb-10 uppercase tracking-[0.2em]">Setup de Perfil</p>
+
+        <div class="flex gap-3 mb-6 w-full max-w-xs">
+            <button @click="gender = 'homem'" :class="gender === 'homem' ? 'bg-cyan-500 border-cyan-400' : 'bg-slate-800 border-slate-700'" class="flex-1 p-4 rounded-2xl border-2 font-bold transition-all active:scale-90">
+                👨 Masc
+            </button>
+            <button @click="gender = 'mulher'" :class="gender === 'mulher' ? 'bg-cyan-500 border-cyan-400' : 'bg-slate-800 border-slate-700'" class="flex-1 p-4 rounded-2xl border-2 font-bold transition-all active:scale-90">
+                👩 Fem
+            </button>
+        </div>
+
+        <div class="w-full max-w-xs">
+            <input type="text" x-model="userName" placeholder="Seu apelido..." class="input-style mb-4 text-lg font-bold">
+            <button @click="saveProfile()" class="w-full btn-green py-5 shadow-lg shadow-green-500/20 uppercase tracking-widest text-lg">
+                COMEÇAR
+            </button>
+        </div>
+    </div>
+
+    <div x-show="toast.show" x-cloak class="fixed top-6 inset-x-6 z-50 bg-cyan-500 text-black p-4 rounded-2xl shadow-2xl flex items-center gap-3 border-b-4 border-black/20">
+        <span class="text-xl">🔔</span>
+        <span class="font-bold text-sm" x-text="toast.message"></span>
+    </div>
+
+    <div x-show="page === 'home'" x-cloak class="p-6">
+        <div class="flex justify-between items-center mb-10">
+            <h2 class="text-3xl font-black italic">MENU</h2>
+            <button @click="page = 'settings'" class="w-12 h-12 card flex items-center justify-center text-xl">⚙️</button>
+        </div>
+        
+        <div class="space-y-4">
+            <button @click="newList()" class="w-full py-6 card flex justify-between px-8 border-l-8 border-slate-500 active:bg-slate-800">
+                <span class="font-bold text-lg">Lista Pessoal</span>
+                <span>📝</span>
+            </button>
+            <button @click="openModal('create')" class="w-full py-6 card flex justify-between px-8 border-l-8 border-cyan-500 text-cyan-400 active:bg-slate-800">
+                <span class="font-bold text-lg">Criar Sala com Senha</span>
+                <span>🔒</span>
+            </button>
+            <button @click="openModal('join')" class="w-full py-6 card flex justify-between px-8 border-l-8 border-green-500 text-green-400 active:bg-slate-800">
+                <span class="font-bold text-lg">Entrar em Lista</span>
+                <span>🔑</span>
+            </button>
+        </div>
+
+        <div class="mt-10" x-show="myRecentLists.length > 0">
+            <p class="text-[10px] font-black text-slate-500 uppercase mb-4 tracking-widest">Acesso Rápido</p>
+            <div class="space-y-2">
+                <template x-for="list in myRecentLists" :key="list">
+                    <div @click="connectToList(list)" class="bg-slate-800/60 p-4 rounded-2xl flex justify-between items-center active:border-cyan-500 border border-transparent">
+                        <span class="font-bold" x-text="list"></span>
+                        <span class="text-cyan-400 text-[10px] font-black">ABRIR</span>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </div>
+
+    <div x-show="page === 'settings'" x-cloak class="p-6">
+        <button @click="page = 'home'" class="mb-8 font-bold text-cyan-400 tracking-tighter uppercase underline">← Voltar para o Início</button>
+        <div class="card p-10 text-center mb-6 border-b-8 border-cyan-500 shadow-2xl">
+            <div class="w-24 h-24 mx-auto mb-4 bg-slate-700 rounded-full flex items-center justify-center text-5xl">
+                <span x-text="gender === 'homem' ? '👨' : '👩'"></span>
+            </div>
+            <h3 class="text-2xl font-black italic" x-text="userName"></h3>
+            <p class="text-xs text-cyan-400 font-bold mt-1 uppercase" x-text="gender"></p>
+        </div>
+        <button @click="logout()" class="w-full p-5 card text-red-500 font-black uppercase tracking-widest">Sair e Apagar Tudo</button>
+    </div>
+
+    <div x-show="page === 'list'" x-cloak class="p-6 pb-32">
+        <template x-if="myOwnedLists[activeListId]">
+            <div class="mb-6 p-4 bg-cyan-500/10 border-2 border-cyan-500/30 rounded-2xl text-center">
+                <p class="text-[10px] text-cyan-400 font-black uppercase mb-1">🔑 Acesso do Dono</p>
+                <p class="text-xs font-bold">ID: <span class="text-white" x-text="activeListId"></span> | Senha: <span class="text-white" x-text="myOwnedLists[activeListId]"></span></p>
+            </div>
+        </template>
+
+        <nav class="flex justify-between items-center mb-8">
+            <button @click="page = 'home'" class="w-10 h-10 card flex items-center justify-center font-bold font-mono"> < </button>
+            <h2 class="font-black text-cyan-400 uppercase tracking-widest text-sm" x-text="activeListId"></h2>
+            <button @click="page = 'settings'" class="w-10 h-10 card flex items-center justify-center">⚙️</button>
+        </nav>
+
+        <div class="flex gap-2 mb-8">
+            <input x-model="inputItem" @keyup.enter="addItem()" placeholder="O que deseja adicionar?" class="flex-1 input-style text-left px-5">
+            <button @click="addItem()" class="btn-green px-6 text-2xl shadow-xl shadow-green-500/10">+</button>
+        </div>
+
+        <div class="space-y-3">
+            <template x-for="(item, k) in currentItems" :key="k">
+                <div class="card p-4 flex items-center justify-between" :class="item.done ? 'opacity-30' : ''">
+                    <div class="flex-1" @click="toggleItem(k, item.done)">
+                        <p class="font-bold text-base" x-text="item.name"></p>
+                        <p class="text-[9px] text-cyan-400 font-black uppercase tracking-tighter" x-text="'Por: ' + item.addedBy"></p>
+                    </div>
+                    <button @click="removeItem(k)" class="text-red-500 font-bold px-3 text-lg">✕</button>
+                </div>
+            </template>
+        </div>
+    </div>
+
+    <div x-show="showModal" x-cloak class="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-black/90 backdrop-blur-md">
+        <div class="card w-full max-w-sm p-6 space-y-4 shadow-2xl border-cyan-500/20">
+            <h3 class="font-black text-center text-xl italic uppercase" x-text="modalMode === 'create' ? 'Nova Sala' : 'Entrar na Sala'"></h3>
+            <input x-model="tempName" placeholder="Nome da Lista" class="input-style">
+            <input type="password" x-model="tempPass" placeholder="Senha da Lista" class="input-style">
+            <div class="flex gap-2">
+                <button @click="showModal = false" class="flex-1 p-4 bg-slate-800 rounded-2xl font-bold uppercase text-xs">Cancelar</button>
+                <button @click="handleModal()" class="flex-1 p-4 btn-green uppercase text-xs">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyBjKMZAVsOq05SzoeLdvL5c3",
+            authDomain: "galeralist-4fc0b.firebaseapp.com",
+            projectId: "galeralist-4fc0b",
+            databaseURL: "https://galeralist-4fc0b-default-rtdb.firebaseio.com",
+            storageBucket: "galeralist-4fc0b.firebasestorage.app",
+            messagingSenderId: "1194951965390",
+            appId: "1:1194951965390:web:e3222ce13cfded8cfe7e9f"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        function galeraApp() {
+            return {
+                page: 'onboarding', userName: '', gender: 'homem', showModal: false, modalMode: '',
+                tempName: '', tempPass: '', activeListId: '', currentItems: {},
+                toast: { show: false, message: '' },
+                myRecentLists: JSON.parse(localStorage.getItem('gl_r') || '[]'),
+                myOwnedLists: JSON.parse(localStorage.getItem('gl_o') || '{}'),
+                isFirst: true, lastSnap: null,
+
+                init() {
+                    const u = localStorage.getItem('gl_u');
+                    if(u) { 
+                        this.userName = u; 
+                        this.gender = localStorage.getItem('gl_g') || 'homem'; 
+                        this.page = 'home'; 
+                    }
+                },
+                notify(msg) {
+                    this.toast.message = msg; this.toast.show = true;
+                    if(navigator.vibrate) navigator.vibrate([70, 50, 70]);
+                    setTimeout(() => this.toast.show = false, 3000);
+                },
+                saveProfile() {
+                    if(!this.userName.trim()) return alert("Digite um apelido!");
+                    localStorage.setItem('gl_u', this.userName);
+                    localStorage.setItem('gl_g', this.gender);
+                    this.page = 'home';
+                },
+                openModal(m) { this.modalMode = m; this.tempName = ''; this.tempPass = ''; this.showModal = true; },
+                handleModal() {
+                    const id = this.tempName.trim(), pw = this.tempPass.trim();
+                    if(!id || !pw) return alert("Preencha tudo!");
+                    db.ref('secure_lists/'+id+'/config').once('value', s => {
+                        const c = s.val();
+                        if(this.modalMode === 'join') {
+                            if(!c || c.password !== pw) return alert("Sala inexistente ou senha incorreta!");
+                        } else {
+                            if(c) return alert("Este nome de sala já está em uso!");
+                            db.ref('secure_lists/'+id+'/config').set({password: pw});
+                            this.myOwnedLists[id] = pw; localStorage.setItem('gl_o', JSON.stringify(this.myOwnedLists));
+                        }
+                        this.connectToList(id);
+                    });
+                },
+                connectToList(id) {
+                    this.activeListId = id; this.page = 'list'; this.showModal = false; this.isFirst = true;
+                    if(!this.myRecentLists.includes(id)) {
+                        this.myRecentLists.unshift(id); if(this.myRecentLists.length > 5) this.myRecentLists.pop();
+                        localStorage.setItem('gl_r', JSON.stringify(this.myRecentLists));
+                    }
+                    db.ref('secure_lists/'+id+'/items').on('value', s => {
+                        const data = s.val() || {};
+                        if(!this.isFirst && this.lastSnap) {
+                            const nKeys = Object.keys(data), oKeys = Object.keys(this.lastSnap);
+                            if(nKeys.length > oKeys.length) {
+                                const item = data[nKeys.find(k => !oKeys.includes(k))];
+                                if(item.addedBy !== this.userName) this.notify(`${item.addedBy} adicionou ${item.name}!`);
+                            }
+                        }
+                        this.currentItems = data; this.lastSnap = JSON.parse(JSON.stringify(data)); this.isFirst = false;
+                    });
+                },
+                addItem() {
+                    if(!this.inputItem.trim()) return;
+                    db.ref('secure_lists/'+this.activeListId+'/items').push({name:this.inputItem, done:false, addedBy:this.userName});
+                    this.inputItem = '';
+                },
+                toggleItem(k, s) { db.ref('secure_lists/'+this.activeListId+'/items/'+k).update({done:!s}); },
+                removeItem(k) { if(confirm("Deseja apagar este item?")) db.ref('secure_lists/'+this.activeListId+'/items/'+k).remove(); },
+                logout() { if(confirm("Isso apagará seu perfil e histórico local. Continuar?")) { localStorage.clear(); location.reload(); } },
+                newList() { const n = prompt("Nome da lista pessoal:"); if(n) this.connectToList(n+" (Local)"); }
+            }
+        }
+    </script>
+</body>
+</html>
